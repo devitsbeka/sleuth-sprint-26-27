@@ -334,7 +334,7 @@ function mountFrame(t){
   let f=$('#tourframe');
   if(!f){f=document.createElement('div');f.id='tourframe';f.style.cssText='position:absolute;inset:0';
     f.innerHTML=`<div class="ld" id="ld"><span class="spin"></span>Loading the tour…</div><iframe name="learn-embed" title="${esc(t.title)} tour" src="tours/tour-${t.n}.html" allow="fullscreen"></iframe>`;
-    f.querySelector('iframe').addEventListener('load',()=>{const l=$('#ld');if(l)l.classList.add('hide');const at=S.p[t.n].at;if(at>1&&!S.p[t.n].done)setTimeout(()=>post({type:'go',i:at}),300)});
+    const resumeAt=S.p[t.n].done?1:S.p[t.n].at;f.querySelector('iframe').addEventListener('load',()=>{const l=$('#ld');if(l)l.classList.add('hide');if(resumeAt>1)setTimeout(()=>post({type:'go',i:resumeAt}),300)});
     PLAY.loadT=setTimeout(()=>{if(!$('#ld')||$('#ld').classList.contains('hide'))return;const ld=$('#ld');ld.innerHTML=`<div class="err" style="position:static;background:none"><span class="ei">${I.close(20)}</span><h3>This tour didn’t load.</h3><p>Your progress is safe. Check your connection, then try again.</p><button class="btn" data-act="retry">Try again</button></div>`},15000);
   }
   $('#tfh').appendChild(f);
