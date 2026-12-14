@@ -1,0 +1,161 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sprint 26.27 Design · Sleuth</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600&display=swap">
+<style>
+/* Layout: the design fills the window (1440×900 stage, scaled to fit). Chrome is collapsed overlays: story menu (top), state controls, notes drawer (right), screen strip (bottom). Sleuth light: paper, navy ink, one electric signal. */
+:root{color-scheme:light;--bg:#e9eff2;--paper:#f4f9fb;--card:#fff;--ink:#0d0c29;--ink2:rgba(13,12,41,.72);--ink3:rgba(13,12,41,.64);--line:rgba(13,12,41,.12);--line2:rgba(13,12,41,.2);--signal:#007f9c;--electric:#00c1ef;--lit:#e3f1f5;--glass:rgba(255,255,255,.95);--shadow:0 8px 28px rgba(13,12,41,.14),0 1px 3px rgba(13,12,41,.10);--font:"Figtree",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+*{box-sizing:border-box}html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 14px/1.5 var(--font);-webkit-font-smoothing:antialiased;overflow:hidden}
+button{font:inherit;color:inherit;cursor:pointer}a{color:inherit}
+:focus-visible{outline:2px solid var(--signal);outline-offset:2px}
+.sr{position:absolute;left:-9999px}
+.bar{position:fixed;top:0;left:0;right:0;z-index:20;height:56px;display:flex;align-items:center;gap:8px;padding:0 16px;background:var(--glass);border-bottom:1px solid var(--line);backdrop-filter:blur(8px)}
+.seg{display:flex;border:1px solid var(--line2);border-radius:10px;overflow:hidden;background:#fff}
+.seg button{height:34px;padding:0 14px;border:0;background:none;font-weight:600;font-size:13px}.seg button+button{border-left:1px solid var(--line2)}
+.seg button[aria-pressed=true]{background:var(--lit);color:var(--signal)}.seg button:disabled{opacity:.4;cursor:default}
+.btn{height:36px;display:inline-flex;align-items:center;gap:8px;padding:0 12px;border-radius:10px;border:1px solid var(--line2);background:#fff;font-weight:600;font-size:13px;text-decoration:none;white-space:nowrap}
+.btn:hover{background:var(--paper)}.btn[aria-pressed=true]{background:var(--lit);color:var(--signal);border-color:rgba(0,127,156,.35)}.btn:disabled{opacity:.4;cursor:default}
+.story{position:relative;flex:1;min-width:0;display:flex;justify-content:center}
+.sbtn{max-width:560px;height:36px;display:flex;align-items:center;gap:8px;padding:0 12px;border-radius:10px;border:0;background:none;font-weight:600;font-size:14px;min-width:0}
+.sbtn:hover{background:var(--paper)}.sbtn .k{color:var(--ink3);font-weight:600}.sbtn .t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.menu{position:absolute;top:44px;left:50%;transform:translateX(-50%);width:480px;padding:6px;border-radius:14px;background:#fff;box-shadow:var(--shadow);border:1px solid var(--line);display:none;z-index:30}
+.menu.on{display:block}.menu button{width:100%;display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:10px 12px;border:0;border-radius:10px;background:none;text-align:left}
+.menu button:hover,.menu button[aria-current=true]{background:var(--paper)}.menu .k{font-size:12px;color:var(--ink3);font-weight:600}.menu .t{font-weight:600}.menu .d{font-size:13px;color:var(--ink2)}
+.right{display:flex;gap:8px}
+.stage{position:fixed;left:0;right:0;top:56px;bottom:96px;display:flex;align-items:center;justify-content:center}
+.frame{position:relative;width:1440px;height:900px;transform-origin:center center;border-radius:12px;overflow:hidden;background:#fff;box-shadow:var(--shadow);flex:none}
+.frame iframe,.frame img{position:absolute;inset:0;width:100%;height:100%;border:0;display:block}
+.frame img{object-fit:cover}
+.layer{position:absolute;inset:0}.layer.before{z-index:2}
+.tag{position:absolute;top:14px;z-index:4;padding:4px 10px;border-radius:999px;background:rgba(13,12,41,.82);color:#fff;font-size:12px;font-weight:600;pointer-events:none}
+.tag.b{left:14px}.tag.a{right:14px}
+.handle{position:absolute;top:0;bottom:0;z-index:5;width:0;cursor:ew-resize}
+.handle::before{content:"";position:absolute;top:0;bottom:0;left:-1px;width:2px;background:#fff;box-shadow:0 0 0 1px rgba(13,12,41,.25)}
+.handle i{position:absolute;top:50%;left:-16px;width:32px;height:32px;margin-top:-16px;border-radius:50%;background:#fff;box-shadow:var(--shadow);display:flex;align-items:center;justify-content:center;font-style:normal;font-size:13px}
+.ps{position:fixed;top:72px;z-index:15;display:flex;align-items:flex-start;gap:8px}
+.ps.l{left:16px}.ps.r{right:16px;flex-direction:row-reverse}
+.pip{width:40px;height:40px;border-radius:50%;border:0;display:flex;align-items:center;justify-content:center;box-shadow:var(--shadow);color:#fff}
+.ps.l .pip{background:#d83a52}.ps.r .pip{background:var(--signal)}
+.pcard{display:none;width:300px;padding:14px 16px;border-radius:14px;background:#fff;box-shadow:var(--shadow);border:1px solid var(--line)}
+.ps.on .pcard{display:block}.pcard h5{margin:0 0 4px;font-size:12px;letter-spacing:.4px;text-transform:uppercase;color:var(--ink3)}.pcard p{margin:0;font-weight:600}.pcard ul{margin:6px 0 0;padding-left:18px;color:var(--ink2)}
+.strip{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:15;max-width:calc(100vw - 32px);display:flex;gap:8px;padding:8px;border-radius:16px;background:var(--glass);box-shadow:var(--shadow);overflow-x:auto}
+.strip button{flex:none;width:96px;height:60px;padding:0;border-radius:8px;border:1px solid var(--line2);background:#fff center/cover no-repeat;position:relative;overflow:hidden}
+.strip button span{position:absolute;left:0;right:0;bottom:0;padding:2px 4px;background:rgba(255,255,255,.92);font-size:10px;line-height:13px;text-align:left;color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.strip button[aria-current=true]{border:2px solid var(--signal)}
+.strip .ph{display:flex;align-items:center;justify-content:center;background:var(--paper);font-size:12px;color:var(--ink3)}
+.notes{position:fixed;top:56px;right:0;bottom:0;z-index:25;width:420px;max-width:100vw;background:#fff;border-left:1px solid var(--line);box-shadow:var(--shadow);transform:translateX(102%);transition:transform .22s ease-out;overflow-y:auto;padding:20px 22px 40px}
+.notes.on{transform:none}.notes .x{position:absolute;top:14px;right:14px;width:32px;height:32px;border-radius:8px;border:0;background:none;font-size:16px}
+.notes .x:hover{background:var(--paper)}.notes .meta{margin:0;font-size:13px;color:var(--ink3)}.notes .meta a{color:var(--signal);font-weight:600;text-decoration:none}
+.notes h2{margin:4px 40px 10px 0;font-size:20px;line-height:26px}.notes h3{margin:22px 0 6px;font-size:13px;letter-spacing:.4px;text-transform:uppercase;color:var(--ink3)}
+.notes .links{display:flex;gap:8px}.notes .this{margin-top:16px;padding:12px 14px;border-radius:12px;background:var(--paper)}
+.notes .this b{display:block;font-size:12px;color:var(--ink3);letter-spacing:.4px;text-transform:uppercase}.notes .this .ac{margin-top:6px;font-size:12px;color:var(--signal);font-weight:600}
+.notes p{margin:6px 0;color:var(--ink2)}.notes dl{margin:0}.notes dl div{padding:8px 0;border-top:1px solid var(--line)}.notes dt{font-weight:600}.notes dd{margin:2px 0 0;color:var(--ink2)}
+.notes ul{margin:6px 0;padding-left:18px;color:var(--ink2)}.notes .keys{margin-top:24px;font-size:12px;color:var(--ink3)}
+.tip{position:fixed;top:64px;left:50%;transform:translateX(-50%);z-index:40;width:360px;padding:14px 16px;border-radius:14px;background:var(--ink);color:#fff;box-shadow:var(--shadow)}
+.tip p{margin:0 0 10px}.tip button{height:32px;padding:0 12px;border-radius:8px;border:0;background:#fff;color:var(--ink);font-weight:600}
+.live{position:fixed;left:16px;bottom:24px;z-index:14;font-size:12px;color:var(--ink3)}
+@media (max-width:900px){.bar .hide-s{display:none}}
+</style></head><body>
+<header class="bar">
+  <div class="seg" role="group" aria-label="View"><button id="vb" aria-pressed="false">Before</button><button id="va" aria-pressed="true">After</button></div>
+  <button class="btn hide-s" id="vc" aria-pressed="false">◐ Compare</button>
+  <div class="story"><button class="sbtn" id="sb" aria-haspopup="true" aria-expanded="false"><span class="k" id="sk"></span><span class="t" id="st"></span><span aria-hidden="true">▾</span></button><nav class="menu" id="menu" aria-label="Stories"></nav></div>
+  <div class="right"><a class="btn hide-s" id="open" target="_blank" rel="noopener">Open prototype ↗</a><a class="btn" id="fg" target="_blank" rel="noopener">Figma</a><button class="btn" id="nb" aria-pressed="false">Notes</button></div>
+</header>
+<h1 class="sr">Sprint 26.27 design handoff</h1>
+<div class="ps l" id="pl"><button class="pip" aria-label="Show the problem" data-ps="pl">!</button><div class="pcard"><h5>Problem</h5><p id="pt"></p><ul id="pu"></ul></div></div>
+<div class="ps r" id="pr"><button class="pip" aria-label="Show the solution" data-ps="pr">✓</button><div class="pcard"><h5>Solution</h5><p id="rt"></p><ul id="ru"></ul></div></div>
+<main class="stage" id="stage"><div class="frame" id="frame">
+  <div class="layer after" id="la"><iframe id="ifr" title="Prototype screen"></iframe></div>
+  <div class="layer before" id="lb" hidden><img id="bimg" alt=""></div>
+  <span class="tag b" id="tb" hidden>Before</span><span class="tag a" id="ta" hidden>After</span>
+  <div class="handle" id="hd" hidden><i>⇔</i></div>
+</div></main>
+<div class="live">The After view is the live prototype: click through it.</div>
+<nav class="strip" id="strip" aria-label="Screens in this story"></nav>
+<aside class="notes" id="notes" aria-label="Story notes"><button class="x" id="nx" aria-label="Close notes">✕</button><div id="nbody"></div></aside>
+<div class="tip" id="tip" role="dialog" aria-label="Tip" hidden><p>Switch between stories at the top. Use ← → to step through each story’s screens. The After view is the real prototype, so you can click through it.</p><button id="tipok">Got it</button></div>
+<script>
+const FIG='https://www.figma.com/design/NZivyAK8pdW8l6WZepTD6N/Sleuth?node-id=4938-2';
+const LIN=k=>'https://linear.app/sleuthinsights/issue/'+k;
+const S=[
+{key:'SLT-4073',pri:'P1 · FE+BE',title:'Home tour row and first-visit tours',desc:'New to Studio? on Home, a tour the first time each module opens',
+ problem:['New accounts land on an empty screen',['No obvious first step','Intercom tours run once and can’t be replayed']],
+ solution:['The right tour where people already are',['Home row for new accounts','One dismissible card per module, then a How it works link']],
+ what:'Home becomes the Hero canvas: greeting over a line-art canvas, the message box sitting on its edge, then Suggested next and Start something new. A new account’s Start something new row offers Studio in 90 seconds. Each module shows its own tour the first time it opens.',
+ spec:[['Home row','New accounts only, until they dismiss it or finish one tour. Shows Start, then Resume with stop and progress bar, then How Analyze works with Open Learn.'],['See all tours','Next to Start something new while the row is showing. Opens Learn.'],['First-visit card','Analyze, Explore, Doc Search, Workflows. Every user once per module, existing users included. Dismiss leaves a How it works link in the same spot.'],['Dismissing on Home','Also counts as seeing the Analyze card, so nobody gets two prompts in a row.'],['Learn in the rail','After the modules, under a divider. Unseen dot and a Learn tooltip until the first visit.'],['Thumbnails','Visual library line art: 1px grey field, one 1.5px electric line with a hollow node. Decorative, aria-hidden.'],['Intercom','Retire the first-visit Intercom tours on these four modules. Check SLT-3950 doesn’t stack with the Home row.']],
+ open:['The 36px greeting isn’t on the type scale. Add a Display S step between 26 and 46?','The library cyan and grey aren’t Sleuth tokens yet.'],
+ screens:[
+  {t:'New account: New to Studio?',u:'?s=new#/home',b:'home',d:'A new account sees Studio in 90 seconds under Start something new, with See all tours next to the label. Projects reads No projects yet.',ac:'AC1, AC2, AC3'},
+  {t:'Tour in progress',u:'?s=prog#/home',b:'home',d:'The row turns into Resume with Stop 4 of 7 and a progress bar labelled for screen readers.',ac:'AC4'},
+  {t:'Row dismissed or tour finished',u:'?s=done#/home',b:'home',d:'The row becomes How Analyze works with Open Learn, and there’s no dismiss. Tours stay one click away.',ac:'AC5, AC6'},
+  {t:'Existing account: Learn in the rail',u:'?s=existing#/home',b:'home',d:'Existing accounts never see the Home row. The Learn icon carries an unseen dot and a tooltip until they open it.',ac:'AC7'},
+  {t:'Analyze: first visit',u:'?s=an#/analyze',b:'home',d:'New to Analyze? offers the Analyze tour in the same row. Start tour opens it in the player.',ac:'AC8, AC9'},
+  {t:'Explore: first visit',u:'?s=an#/m/explore',b:'explore',d:'A dismissible card sits above Explore. Dismiss leaves How Explore works.',ac:'AC8, AC10'},
+  {t:'Doc Search: first visit',u:'?s=an#/m/docs',b:'docs',d:'Same card on Document Search, with its four-stop tour.',ac:'AC8, AC10'},
+  {t:'Workflows: first visit',u:'?s=an#/m/wf',b:'workflows',d:'Same card on Workflows. The existing How it works? button stays.',ac:'AC8, AC10'}]},
+{key:'SLT-4072',pri:'P1 · FE+BE',title:'Learn page with embedded tour player',desc:'Every tour in one list, with progress, played inside Studio',
+ problem:['There’s nowhere to go back and learn',['Help center gets about 50 visitors','Tours can’t be replayed']],
+ solution:['One place for every tour',['Progress saved to the account','Embedded player with full screen']],
+ what:'Learn lists Ben’s five tours with progress. Picking one shows a preview with its stops. Start tour plays it inside the page, the stop list follows along, and the end card offers the next tour.',
+ spec:[['Learn page','Start here (Studio in 90 seconds), then Feature tours. “N of 5 done” with one segment per tour.'],['Preview','Cover, What you’ll see with each stop, chips for stops, length and No credits used. Primary button says Start tour, Resume at stop N or Watch again.'],['Player','Tour HTML from S3 in an iframe (name learn-embed). The tour posts {learn:1,type:"stop",i,n} and "end"; the page posts {type:"go",i} to jump. Arrow keys step, F toggles full screen, Esc exits.'],['Try it','Opens the matching module with nothing pre-filled (v1).'],['End card','You finished, Up next with cover, Play next tour. After tour 5 it loops to tour 1.'],['Errors','Tour didn’t load: progress is safe, Try again.'],['Progress','Saved to the account, so it follows people across devices.']],
+ open:['Is the tour list a file in S3 next to the tours, so Namrata and Ben can rename or add one without a deploy?'],
+ screens:[
+  {t:'Learn: first open',u:'?s=new#/learn/1',b:null,d:'Studio in 90 seconds is selected. Nothing is done yet, so every segment is empty.',ac:'AC1, AC2'},
+  {t:'Learn: a tour in progress',u:'?s=learn#/learn/2',b:null,d:'Explore shows Stop 3 of 7 in the list and Resume at stop 3 on the preview.',ac:'AC3, AC4'},
+  {t:'Player',u:'?s=learn#/learn/2/play',b:null,d:'Ben’s real tour plays inside the page. Click the highlighted control or use the arrows. The stop list on the left follows along.',ac:'AC5, AC6, AC7'},
+  {t:'Every tour done',u:'?s=all#/learn/1',b:null,d:'A note confirms every tour is watched, and each one offers Watch again.',ac:'AC12'}]}
+];
+let si=0,ix=0,view='after',cmp=false,split=.5;
+const $=s=>document.getElementById(s);
+function fit(){const st=$('stage').getBoundingClientRect(),k=Math.min(st.width/1440,(st.height)/900,1);$('frame').style.transform=`scale(${k})`;$('frame').style.margin=`${(900*k-900)/2}px ${(1440*k-1440)/2}px`}
+addEventListener('resize',fit);
+function drawStory(){const s=S[si];$('sk').textContent=s.key;$('st').textContent=s.title;$('fg').href=FIG;
+ $('pt').textContent=s.problem[0];$('pu').innerHTML=s.problem[1].map(x=>`<li>${x}</li>`).join('');$('rt').textContent=s.solution[0];$('ru').innerHTML=s.solution[1].map(x=>`<li>${x}</li>`).join('');
+ $('menu').innerHTML=S.map((x,k)=>`<button data-s="${k}" aria-current="${k===si}"><span class="k">${x.key}</span><span class="t">${x.title}</span><span class="d">${x.desc}</span></button>`).join('');
+ $('strip').innerHTML=s.screens.map((x,k)=>`<button data-i="${k}" aria-current="${k===ix}" aria-label="${x.t}" ${x.b?`style="background-image:url(before/${x.b}.webp)"`:'class="ph"'}>${x.b?'':'Learn'}<span>${k+1}. ${x.t}</span></button>`).join('');
+}
+function drawNotes(){const s=S[si],x=s.screens[ix];
+ $('nbody').innerHTML=`<p class="meta"><a href="${LIN(s.key)}" target="_blank" rel="noopener">${s.key}</a> · ${s.pri}</p><h2>${s.title}</h2>
+ <div class="links"><a class="btn" href="${LIN(s.key)}" target="_blank" rel="noopener">Linear</a><a class="btn" href="${FIG}" target="_blank" rel="noopener">Figma</a><a class="btn" href="app/${x.u}" target="_blank" rel="noopener">Open screen ↗</a></div>
+ <div class="this"><b>This screen</b>${x.t}<p>${x.d}</p></div>
+ <h3>What changes</h3><p>${s.what}</p><h3>Build spec</h3><dl>${s.spec.map(([a,b])=>`<div><dt>${a}</dt><dd>${b}</dd></div>`).join('')}</dl>
+ <p>Built on Ben’s five tours as shipped, with fixture data.</p>
+ <h3>Open questions</h3><ul>${s.open.map(q=>`<li>${q}</li>`).join('')}</ul>
+ <p class="keys">Keys: ← → screens · ↑ ↓ stories · hold B for before · C compare · N notes · Esc close</p>`}
+function show(){const s=S[si],x=s.screens[ix];
+ const src='app/'+x.u;if($('ifr').dataset.src!==src){$('ifr').dataset.src=src;$('ifr').src=src}
+ const hasB=!!x.b;$('vb').disabled=!hasB;$('vc').disabled=!hasB;if(!hasB){view='after';cmp=false}
+ $('bimg').src=hasB?`before/${x.b}.webp`:'';$('bimg').alt=hasB?'Studio today':'';
+ $('vb').setAttribute('aria-pressed',view==='before'&&!cmp);$('va').setAttribute('aria-pressed',view==='after'&&!cmp);$('vc').setAttribute('aria-pressed',cmp);
+ $('lb').hidden=!(hasB&&(view==='before'||cmp));$('lb').style.clipPath=cmp?`inset(0 ${100-split*100}% 0 0)`:'none';
+ $('hd').hidden=!cmp;$('hd').style.left=split*100+'%';$('tb').hidden=!(cmp||view==='before');$('ta').hidden=!(cmp||view==='after')||!hasB;
+ document.querySelectorAll('#strip button').forEach((b,k)=>b.setAttribute('aria-current',k===ix));
+ drawNotes();history.replaceState(null,'','#'+s.key.toLowerCase()+'-'+(ix+1))}
+function go(s,i){si=(s+S.length)%S.length;ix=Math.max(0,Math.min(i,S[si].screens.length-1));drawStory();show()}
+$('menu').onclick=e=>{const b=e.target.closest('[data-s]');if(b){go(+b.dataset.s,0);toggleMenu(false)}};
+$('strip').onclick=e=>{const b=e.target.closest('[data-i]');if(b){ix=+b.dataset.i;show()}};
+function toggleMenu(on){$('menu').classList.toggle('on',on);$('sb').setAttribute('aria-expanded',on)}
+$('sb').onclick=()=>toggleMenu(!$('menu').classList.contains('on'));
+$('vb').onclick=()=>{view='before';cmp=false;show()};$('va').onclick=()=>{view='after';cmp=false;show()};$('vc').onclick=()=>{cmp=!cmp;show()};
+function notes(on){$('notes').classList.toggle('on',on);$('nb').setAttribute('aria-pressed',on)}
+$('nb').onclick=()=>notes(!$('notes').classList.contains('on'));$('nx').onclick=()=>notes(false);
+document.querySelectorAll('[data-ps]').forEach(b=>b.onclick=()=>$(b.dataset.ps).classList.toggle('on'));
+$('open').href='app/';
+let drag=false;$('hd').onpointerdown=e=>{drag=true;$('hd').setPointerCapture(e.pointerId)};
+$('hd').onpointermove=e=>{if(!drag)return;const r=$('frame').getBoundingClientRect();split=Math.max(.02,Math.min(.98,(e.clientX-r.left)/r.width));show()};
+$('hd').onpointerup=()=>drag=false;
+addEventListener('keydown',e=>{if(e.target.closest&&e.target.closest('input,textarea'))return;
+ if(e.key==='ArrowRight'){go(si,ix+1);e.preventDefault()}if(e.key==='ArrowLeft'){go(si,ix-1);e.preventDefault()}
+ if(e.key==='ArrowDown'){go(si+1,0);e.preventDefault()}if(e.key==='ArrowUp'){go(si-1,0);e.preventDefault()}
+ if(e.key==='b'||e.key==='B'){if(!e.repeat&&S[si].screens[ix].b){view='before';cmp=false;show()}}
+ if(e.key==='c'||e.key==='C'){if(S[si].screens[ix].b){cmp=!cmp;show()}}
+ if(e.key==='n'||e.key==='N')notes(!$('notes').classList.contains('on'));
+ if(e.key==='Escape'){notes(false);toggleMenu(false);document.querySelectorAll('.ps').forEach(p=>p.classList.remove('on'))}});
+addEventListener('keyup',e=>{if((e.key==='b'||e.key==='B')&&view==='before'&&!cmp){view='after';show()}});
+try{if(!localStorage.getItem('s2627-tip'))$('tip').hidden=false}catch(e){}
+$('tipok').onclick=()=>{$('tip').hidden=true;try{localStorage.setItem('s2627-tip','1')}catch(e){}};
+const m=location.hash.match(/^#(slt-\d+)-(\d+)/);let s0=0,i0=0;if(m){const k=S.findIndex(x=>x.key.toLowerCase()===m[1]);if(k>=0){s0=k;i0=+m[2]-1}}
+go(s0,i0);fit();
+</script></body></html>
